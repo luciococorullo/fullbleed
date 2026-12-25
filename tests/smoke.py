@@ -208,6 +208,10 @@ def run():
                         if os.getenv('FULLBLEED_RESIZE_TEST'):
                             print('PASS — toolbar resize')
                             return
+                        if os.getenv('FULLBLEED_POPOUT_TEST'):
+                            assert 'TEST pop-out height' in text, 'pop-out was not enlarged'
+                            print('PASS — pop-out taller than the screen')
+                            return
                         if os.getenv('FULLBLEED_CALLOUT_TEST'):
                             print('PASS — native callouts')
                             return

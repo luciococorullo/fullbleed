@@ -13,11 +13,32 @@ void fullbleed_begin_menu(NSMenu *menu){
     testContextChoice=nil;
     if(index>=0)[menu performActionForItemAtIndex:index];
 }
+static CGFloat visibleHeight(void){
+    CGFloat height=0;
+    for(NSScreen *screen in NSScreen.screens)height=MAX(height,NSHeight(screen.visibleFrame));
+    return height;
+}
+// Make the hidden pop-out too tall so AppKit shrinks it while it is being shown.
+// It is positioned once before then.
+static void outgrowScreen(void){
+    __block id moved=[NSNotificationCenter.defaultCenter addObserverForName:NSWindowDidMoveNotification object:nil queue:nil
+        usingBlock:^(NSNotification *note){
+            if(!moved || !floating || note.object!=floating)return;
+            [NSNotificationCenter.defaultCenter removeObserver:moved];
+            moved=nil;
+            [floating setContentSize:NSMakeSize(620,visibleHeight()+200)];
+            if(floating.visible || NSHeight(floating.frame)<=visibleHeight()){
+                fprintf(stderr,"TEST FAIL pop-out must start hidden and too tall\n");_exit(1);
+            }
+            fprintf(stderr,"TEST pop-out height %.0f\n",NSHeight(floating.frame));
+        }];
+}
 static void testInactive(Key host){
     testHost=host;
     if(getenv("FULLBLEED_RESIZE_TEST"))
         [NSNotificationCenter.defaultCenter addObserverForName:NSWindowDidResizeNotification object:window queue:nil
             usingBlock:^(NSNotification *note){if(!sessionState[@"shown"])resizedBeforeShow=YES;}];
+    if(getenv("FULLBLEED_POPOUT_TEST"))outgrowScreen();
     if(NSApp.active){fprintf(stderr,"TEST FAIL offscreen app already active\n");_exit(1);}
     [NSNotificationCenter.defaultCenter addObserverForName:NSApplicationDidBecomeActiveNotification object:NSApp queue:nil
         usingBlock:^(NSNotification *note){
@@ -188,7 +209,12 @@ static void smoke(int step){
     else if(!step && getenv("FULLBLEED_READING_TEST")){SHOT("before-search");step=105;}
     else if(!step && getenv("FULLBLEED_SIDEBAR_TEST"))step=94;
     else if(!step && getenv("FULLBLEED_RESIZE_TEST"))step=83;
+    else if(!step && getenv("FULLBLEED_POPOUT_TEST")){ACT(@"detachRead");step=427;}
     else switch(step){
+        case 428:
+            CHECK(floating.visible && NSHeight(floating.frame)<=visibleHeight(),"pop-out fits the screen");
+            CHECK(pageScroll.window==floating && NSEqualRects(pageScroll.frame,floating.contentView.bounds),"preview fills the pop-out");
+            fprintf(stderr,"TEST PASS\n");return;
         case 500:{
             CHECK([mode isEqual:@"start"],"start screen before drop");
             id dest=window.delegate;

@@ -100,6 +100,7 @@ smoke smoke-intel:
 	FULLBLEED_READING_TEST=1 python3 tests/smoke.py
 	FULLBLEED_SIDEBAR_TEST=1 python3 tests/smoke.py
 	FULLBLEED_RESIZE_TEST=1 python3 tests/smoke.py
+	FULLBLEED_POPOUT_TEST=1 python3 tests/smoke.py
 	FULLBLEED_DROP_TEST=1 python3 tests/smoke.py
 	FULLBLEED_TABLE_TEST=1 python3 tests/smoke.py
 	FULLBLEED_PROPERTIES_TEST=1 python3 tests/smoke.py
